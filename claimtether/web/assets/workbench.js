@@ -58,7 +58,7 @@ async function request(url, data) {
 function onSubmit(form, action) {
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
-        const button = form.querySelector("button");
+        const button = form.querySelector("button:not([type]), button[type=submit]");
         button.disabled = true;
         try {
             await action(new FormData(form));
@@ -75,8 +75,64 @@ function update(doc) {
     manuscript = doc;
     byId("workspace").hidden = false;
     byId("reference").value = doc.id;
+    byId("boundary-form").hidden = true;
     byId("claims").replaceChildren(...doc.claims.map(claimCard));
 }
+
+function boundaryRow(start, end) {
+    const row = node("div");
+    row.className = "boundary-row";
+    const startInput = node("input");
+    startInput.type = "number";
+    startInput.min = "0";
+    startInput.required = true;
+    startInput.className = "boundary-start";
+    const endInput = node("input");
+    endInput.type = "number";
+    endInput.min = "0";
+    endInput.required = true;
+    endInput.className = "boundary-end";
+    if (start !== undefined) startInput.value = start;
+    if (end !== undefined) endInput.value = end;
+    const preview = node("code");
+    const remove = node("button", "移除");
+    remove.type = "button";
+    const refresh = () => {
+        const s = Number(startInput.value), e = Number(endInput.value);
+        const valid = Number.isInteger(s) && Number.isInteger(e) &&
+            0 <= s && s < e && e <= manuscript.source.length;
+        preview.textContent = valid ? manuscript.source.slice(s, e) : "（超出原文或顺序颠倒）";
+    };
+    startInput.addEventListener("input", refresh);
+    endInput.addEventListener("input", refresh);
+    remove.addEventListener("click", () => row.remove());
+    row.append(node("span", "["), startInput, node("span", ", "), endInput, node("span", ")"),
+               preview, remove);
+    refresh();
+    return row;
+}
+
+byId("boundary-toggle").addEventListener("click", () => {
+    const form = byId("boundary-form");
+    form.hidden = !form.hidden;
+    if (!form.hidden) {
+        byId("boundary-rows").replaceChildren(
+            ...manuscript.claims.map(claim => boundaryRow(claim.start, claim.end)));
+    }
+});
+
+byId("boundary-add").addEventListener("click", () => {
+    byId("boundary-rows").append(boundaryRow());
+});
+
+onSubmit(byId("boundary-form"), async () => {
+    const spans = [...byId("boundary-rows").querySelectorAll(".boundary-row")].map(row => ({
+        start: Number(row.querySelector(".boundary-start").value),
+        end: Number(row.querySelector(".boundary-end").value)
+    }));
+    update(await request("/api/manuscripts/" + manuscript.id + "/boundaries",
+        { revision: manuscript.revision, spans }));
+});
 
 function actionUrl(claim, action) {
     return "/api/manuscripts/" + manuscript.id + "/claims/" + claim.key + "/" + action;

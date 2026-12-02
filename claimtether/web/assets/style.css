@@ -21,3 +21,6 @@ li label { display: inline; }
 a { color: #174d3e; }
 small { color: #476056; }
 #status { overflow-wrap: anywhere; }
+.boundary-row { display: flex; align-items: center; gap: .4rem; margin-bottom: .5rem; flex-wrap: wrap; }
+.boundary-row input { width: 6rem; }
+.boundary-row code { background: #eef3ee; border-radius: .25rem; padding: .2rem .45rem; overflow-wrap: anywhere; }

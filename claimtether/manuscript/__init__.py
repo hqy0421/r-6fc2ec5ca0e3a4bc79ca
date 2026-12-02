@@ -34,6 +34,45 @@ def grounded_claims(source, spans):
     return accepted
 
 
+def reconcile_claims(source, claims, spans, next_key):
+    """Align requested boundary spans with the existing claims.
+
+    A span identical to an existing claim keeps that claim with its scope,
+    run and review state; every other span becomes a fresh claim keyed from
+    ``next_key`` whose text is the exact source slice, so merged spans cover
+    any connective text between the former claims. Returns the new claim
+    list and the advanced key counter.
+    """
+    if not isinstance(spans, list):
+        raise ValueError("spans must be a list of boundary objects")
+    requested = []
+    for item in spans:
+        if not isinstance(item, dict):
+            raise ValueError("each span must be an object with start and end")
+        start, end = item.get("start"), item.get("end")
+        if type(start) is not int or type(end) is not int:
+            raise ValueError("span boundaries must be integers")
+        if not 0 <= start < end <= len(source):
+            raise ValueError("span outside manuscript")
+        requested.append((start, end))
+    if not requested:
+        raise ValueError("keep at least one claim")
+    requested.sort()
+    for (_, previous_end), (start, _) in zip(requested, requested[1:]):
+        if start < previous_end:
+            raise ValueError("overlapping spans")
+    surviving = {(claim["start"], claim["end"]): claim for claim in claims}
+    reconciled = []
+    for start, end in requested:
+        claim = surviving.get((start, end))
+        if claim is None:
+            claim = {"key": f"c{next_key}", "start": start, "end": end,
+                     "text": source[start:end], "scope": None}
+            next_key += 1
+        reconciled.append(claim)
+    return reconciled, next_key
+
+
 DIMENSIONS = {"c": "temperature_delta", "f": "temperature_delta", "pp": "percentage_point",
               "ratio": "relative_change", "percent": "relative_change"}
 FIELDS = ("population", "intervention", "comparator", "outcome", "method", "unit", "threshold")

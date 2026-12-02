@@ -8,7 +8,7 @@ from uuid import uuid4
 
 from claimtether.assessment import result
 from claimtether.discovery import discover
-from claimtether.manuscript import grounded_claims, scope_from
+from claimtether.manuscript import grounded_claims, reconcile_claims, scope_from
 
 
 class Missing(LookupError):
@@ -46,7 +46,8 @@ class Workspace:
         claims = grounded_claims(source, self.adapter.decompose(source))
         if not claims:
             raise ValueError("no grounded claims")
-        doc = {"id": uuid4().hex, "revision": 0, "source": source, "claims": claims}
+        doc = {"id": uuid4().hex, "revision": 0, "source": source, "claims": claims,
+               "next_key": len(claims) + 1}
         with closing(self.connect()) as db, db:
             db.execute("INSERT INTO manuscripts VALUES (?, ?, ?)", (doc["id"], 0, json.dumps(doc)))
         return doc
@@ -90,6 +91,23 @@ class Workspace:
             if review is not None:
                 db.execute("INSERT INTO reviews VALUES (?, ?)", (review["id"], json.dumps(review)))
         return doc
+
+    def adjust(self, key, expected, spans):
+        if type(expected) is not int or expected < 0:
+            raise ValueError("revision must be a nonnegative integer")
+        doc = self.get(key)
+        if doc["revision"] != expected:
+            raise Conflict("manuscript revision has changed")
+        seed = max([doc.get("next_key", 1),
+                    *(int(claim["key"][1:]) + 1 for claim in doc["claims"]
+                      if claim["key"].startswith("c") and claim["key"][1:].isdigit())])
+        claims, next_key = reconcile_claims(doc["source"], doc["claims"], spans, seed)
+        if [(claim["start"], claim["end"]) for claim in claims] == \
+                [(claim["start"], claim["end"]) for claim in doc["claims"]]:
+            return doc
+        doc["claims"] = claims
+        doc["next_key"] = next_key
+        return self._save(doc)
 
     def configure(self, key, claim_key, expected, data):
         doc, claim = self._claim_at(key, claim_key, expected)

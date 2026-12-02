@@ -26,6 +26,15 @@
 <p id="status" role="status" aria-live="polite"></p>
 <section id="workspace" hidden aria-labelledby="workspace-title">
 <h2 id="workspace-title">证据工作台</h2>
+<button id="boundary-toggle" type="button">调整声明边界</button>
+<form id="boundary-form" hidden>
+<fieldset>
+<legend>声明边界（原文字符半开区间，整体保存）</legend>
+<div id="boundary-rows"></div>
+<button id="boundary-add" type="button">添加分句</button>
+<button type="submit">整体保存边界</button>
+</fieldset>
+</form>
 <div id="claims"></div>
 </section>
 </main>

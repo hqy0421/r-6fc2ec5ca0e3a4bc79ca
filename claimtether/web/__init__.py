@@ -63,6 +63,10 @@ def handler_for(workspace):
             elif url == "/api/manuscripts":
                 self.json_response(201, workspace.create(self.read_body().get("source")))
                 return
+            elif len(parts) == 4 and parts[:2] == ["api", "manuscripts"] and parts[3] == "boundaries":
+                body = self.read_body()
+                self.json_response(200, workspace.adjust(parts[2], body.get("revision"), body.get("spans")))
+                return
             elif len(parts) == 6 and parts[:2] == ["api", "manuscripts"] and parts[3] == "claims":
                 key, claim, action = parts[2], parts[4], parts[5]
                 if action in {"scope", "check", "review"}:
