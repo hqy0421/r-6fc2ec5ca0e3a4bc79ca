@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClaimTether · 研究证据审阅</title>
+<link rel="stylesheet" href="/style.css">
+<script src="/workbench.js" defer></script>
+</head>
+<body>
+<header><p>ClaimTether</p><h1>研究证据审阅</h1></header>
+<main>
+<section aria-labelledby="manuscript-title">
+<h2 id="manuscript-title">声明原文</h2>
+<form id="source-form">
+<label for="source">待核验文本</label>
+<textarea id="source" rows="3" required>成人步道的遮阴使午间路表至少降温 2°C。学校步道的遮阴使午间路表至少降温 2°C。</textarea>
+<button type="submit">拆解声明</button>
+</form>
+<form id="resume-form">
+<label for="reference">已有文稿编号</label>
+<input id="reference" required autocomplete="off">
+<button type="submit">打开文稿</button>
+</form>
+</section>
+<p id="status" role="status" aria-live="polite"></p>
+<section id="workspace" hidden aria-labelledby="workspace-title">
+<h2 id="workspace-title">证据工作台</h2>
+<div id="claims"></div>
+</section>
+</main>
+</body>
+</html>
